@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Free Games Tracker · Epic & Steam</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&family=Rajdhani:wght@500;700&display=swap" rel="stylesheet">
+    <style>
+        /* -------------------------------------------------------------
+           same crisp style as the original – no compromises
+        ------------------------------------------------------------- */
+        *{margin:0;padding:0;box-sizing:border-box}
+        body{background:#0a0a0f;color:#fff;font-family:'Rajdhani',sans-serif;min-height:100vh}
+        .container{max-width:1400px;margin:0 auto;padding:20px}
+        header{text-align:center;padding:40px 0 20px}
+        h1{font-family:'Orbitron',sans-serif;font-size:3rem;font-weight:900;background:linear-gradient(135deg,#ff006e,#8338ec,#00d4ff);-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:10px}
+        header p{color:#8892b0;font-size:1.1rem;letter-spacing:2px}
+        .stats{display:flex;justify-content:center;gap:20px;margin:30px 0;flex-wrap:wrap}
+        .stat-card{background:linear-gradient(135deg,rgba(255,255,255,0.05),rgba(255,255,255,0.02));border:1px solid rgba(255,255,255,0.1);padding:20px 35px;border-radius:15px;text-align:center}
+        .stat-card .number{font-family:'Orbitron',sans-serif;font-size:2.5rem;font-weight:700;background:linear-gradient(135deg,#00d4ff,#8338ec);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+        .stat-card .label{color:#8892b0;font-size:0.85rem;text-transform:uppercase;letter-spacing:2px;margin-top:5px}
+        .refresh-btn{background:linear-gradient(135deg,#e94560,#ff6b6b);color:#fff;border:none;padding:12px 35px;border-radius:50px;cursor:pointer;font-size:1rem;font-weight:600;text-transform:uppercase;letter-spacing:2px;transition:all 0.3s;margin:20px auto;display:block}
+        .refresh-btn:hover{transform:translateY(-3px);box-shadow:0 10px 40px rgba(233,69,96,0.5)}
+        .refresh-btn:disabled{background:#444;cursor:not-allowed}
+        .tabs{display:flex;justify-content:center;gap:10px;margin:30px 0;flex-wrap:wrap}
+        .tab-btn{background:rgba(255,255,255,0.03);color:#8892b0;border:2px solid rgba(255,255,255,0.1);padding:12px 30px;border-radius:50px;cursor:pointer;font-size:0.95rem;font-weight:600;text-transform:uppercase;transition:all 0.3s;display:flex;align-items:center;gap:8px}
+        .tab-btn:hover{background:rgba(255,255,255,0.08);color:#fff;border-color:rgba(233,69,96,0.5)}
+        .tab-btn.active{background:linear-gradient(135deg,#e94560,#ff6b6b);color:#fff;border-color:transparent;box-shadow:0 5px 30px rgba(233,69,96,0.4)}
+        .tab-btn .count{background:rgba(255,255,255,0.2);padding:2px 10px;border-radius:10px;font-size:0.8rem}
+        .tab-btn.expired.active{background:linear-gradient(135deg,#4a4a4a,#666)}
+        .platform-filter{display:flex;justify-content:center;gap:10px;margin:20px 0;flex-wrap:wrap}
+        .platform-btn{background:rgba(255,255,255,0.03);color:#8892b0;border:1px solid rgba(255,255,255,0.1);padding:8px 20px;border-radius:20px;cursor:pointer;font-size:0.85rem;transition:all 0.3s}
+        .platform-btn:hover{background:rgba(255,255,255,0.08);color:#fff;border-color:rgba(233,69,96,0.5)}
+        .platform-btn.active{background:rgba(233,69,96,0.2);color:#fff;border-color:#e94560}
+        .games-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:25px;margin-top:30px}
+        .game-card{background:linear-gradient(135deg,rgba(20,20,30,0.9),rgba(10,10,20,0.95));border:1px solid rgba(255,255,255,0.08);border-radius:20px;overflow:hidden;transition:all 0.4s;display:flex;flex-direction:column}
+        .game-card:hover{transform:translateY(-10px);border-color:rgba(233,69,96,0.5);box-shadow:0 20px 60px rgba(233,69,96,0.3)}
+        .game-card.expired{opacity:0.5;filter:grayscale(0.5)}
+        .game-image-container{width:100%;height:180px;background:linear-gradient(135deg,#1a1a2e,#16213e);position:relative;overflow:hidden}
+        .game-image{width:100%;height:100%;object-fit:cover;transition:transform 0.5s}
+        .game-card:hover .game-image{transform:scale(1.1)}
+        .game-image-placeholder{width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:4rem;color:#e94560}
+        .platform-badge{position:absolute;top:10px;right:10px;padding:5px 12px;border-radius:20px;font-size:0.7rem;font-weight:700;text-transform:uppercase;z-index:10}
+        .platform-badge.steam{background:#1b2838;color:#66c0f4}
+        .platform-badge.epic{background:#2d2d2d;color:#fff}
+        .content-type-badge{position:absolute;top:10px;left:10px;padding:5px 12px;border-radius:20px;font-size:0.65rem;font-weight:700;text-transform:uppercase;z-index:10}
+        .content-type-badge.game{background:rgba(76,175,80,0.9);color:#fff}
+        .content-type-badge.dlc{background:rgba(255,152,0,0.9);color:#fff}
+        .time-left-badge{position:absolute;bottom:10px;right:10px;padding:8px 16px;border-radius:25px;font-size:0.7rem;font-weight:700;z-index:10;border:1px solid rgba(255,255,255,0.2)}
+        .time-left-badge.urgent{background:linear-gradient(135deg,rgba(233,69,96,0.95),rgba(255,0,110,0.95));color:#fff}
+        .time-left-badge.soon{background:linear-gradient(135deg,rgba(255,152,0,0.95),rgba(255,87,34,0.95));color:#fff}
+        .time-left-badge.normal{background:linear-gradient(135deg,rgba(76,175,80,0.95),rgba(56,142,60,0.95));color:#fff}
+        .time-left-badge.expired{background:linear-gradient(135deg,rgba(100,100,100,0.95),rgba(60,60,60,0.95));color:#ccc}
+        .time-left-badge.permanent{background:linear-gradient(135deg,rgba(0,212,255,0.95),rgba(131,56,236,0.95));color:#fff}
+        .time-display{display:flex;align-items:center;gap:5px}
+        .time-unit{display:flex;flex-direction:column;align-items:center;min-width:20px}
+        .time-value{font-weight:900;font-size:0.75rem;font-family:'Orbitron',sans-serif}
+        .time-label{font-size:0.4rem;opacity:0.8;text-transform:uppercase}
+        .game-content{padding:20px;flex:1;display:flex;flex-direction:column}
+        .game-title{font-family:'Orbitron',sans-serif;font-size:1.1rem;font-weight:700;color:#fff;margin-bottom:12px;line-height:1.4}
+        .game-price{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+        .original-price{color:#555;text-decoration:line-through;font-size:0.9rem}
+        .free-price{color:#4caf50;font-weight:900;font-size:1.3rem;font-family:'Orbitron',sans-serif}
+        .game-end-date{background:rgba(233,69,96,0.2);color:#e94560;padding:6px 12px;border-radius:8px;font-size:0.8rem;font-weight:600;display:inline-block;margin-bottom:12px;border:1px solid rgba(233,69,96,0.3)}
+        .game-description{color:#8892b0;font-size:0.85rem;margin-bottom:15px;line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;flex:1}
+        .game-link{display:block;background:linear-gradient(135deg,#e94560,#ff6b6b);color:#fff;text-align:center;padding:12px;border-radius:10px;text-decoration:none;font-weight:700;text-transform:uppercase;letter-spacing:2px;transition:all 0.3s}
+        .game-link:hover{box-shadow:0 10px 40px rgba(233,69,96,0.5);transform:translateY(-2px)}
+        .game-link.expired{background:#444;cursor:not-allowed;pointer-events:none}
+        .no-games{text-align:center;padding:80px 20px;color:#666;font-size:1.2rem}
+        .loading{text-align:center;padding:50px;font-size:1.2rem;color:#8892b0}
+        .fallback-note{background:#332211;color:#ffaa66;padding:8px 20px;border-radius:40px;display:inline-block;margin:10px auto;font-size:0.9rem;border:1px solid #ffaa6640}
+        footer{text-align:center;padding:30px;color:#444;border-top:1px solid rgba(255,255,255,0.05);margin-top:50px}
+        .hidden{display:none!important}
+        @media(max-width:768px){h1{font-size:2rem}.games-grid{grid-template-columns:1fr}.tabs{flex-direction:column;align-items:center}.tab-btn{width:100%;max-width:300px;justify-content:center}}
+    </style>
+</head>
+<body>
+<div class="container">
+    <header>
+        <h1>🎮 FREE GAMES TRACKER</h1>
+        <p>Free games from Epic Games & Steam</p>
+        <div class="stats">
+            <div class="stat-card"><div class="number" id="statActive">0</div><div class="label">Active</div></div>
+            <div class="stat-card"><div class="number" id="statLimited">0</div><div class="label">Limited Time</div></div>
+            <div class="stat-card"><div class="number" id="statPermanent">0</div><div class="label">Permanent</div></div>
+        </div>
+        <button class="refresh-btn" id="refreshBtn">🔄 Refresh</button>
+        <div id="fallbackMessage" class="fallback-note hidden">⚠️ Using cached data — live API unreachable</div>
+    </header>
+
+    <div class="tabs">
+        <button class="tab-btn active" data-tab="all" onclick="filterByTab('all')">🎁 All <span class="count" id="count-all">0</span></button>
+        <button class="tab-btn" data-tab="games" onclick="filterByTab('games')">🎮 Games <span class="count" id="count-games">0</span></button>
+        <button class="tab-btn" data-tab="dlc" onclick="filterByTab('dlc')">📦 DLCs <span class="count" id="count-dlc">0</span></button>
+        <button class="tab-btn expired" data-tab="expired" onclick="filterByTab('expired')">⏰ Expired <span class="count" id="count-expired">0</span></button>
+    </div>
+
+    <div class="platform-filter" id="platformFilter"></div>
+
+    <main>
+        <div id="loading" class="loading">⏳ Loading giveaways...</div>
+        <div class="games-grid" id="gamesGrid" style="display: none;"></div>
+    </main>
+
+    <footer><p>Updates every 5 minutes | Epic Games & Steam · live + fallback</p></footer>
+</div>
+
+<script>
+(function() {
+    // ----- FALLBACK DATA (the exact API response you provided) -----
+    const FALLBACK_GAMES = [
+        {
+            "platform": "Epic Games",
+            "title": "Return to Ash",
+            "original_price": "N/A",
+            "discount_price": "Free",
+            "url": "https://store.epicgames.com/ru/search?q=Return%20to%20Ash",
+            "end_date": "2026-02-26",
+            "description": "“The hospital was empty. Quiet, and brighter than usual... like waking up on a snow day. But I didn't feel cold. I didn't feel much of anything.”",
+            "image_url": "https://cdn1.epicgames.com/spt-assets/07c1bf7c44dc4c2e8567923f03c7d307/return-to-ash-qcdax.png",
+            "is_expired": false,
+            "time_components": { "days": 3, "hours": 8, "minutes": 51, "seconds": 9, "expired": false },
+            "is_permanent": false
+        },
+        {
+            "platform": "Epic Games",
+            "title": "STALCRAFT: X Starter Edition",
+            "original_price": "N/A",
+            "discount_price": "Free",
+            "url": "https://store.epicgames.com/ru/search?q=STALCRAFT:%20X%20Starter%20Edition",
+            "end_date": "2026-02-26",
+            "description": "STALCRAFT: X is a free-to-play MMOFPS with RPG elements.\n\nStart exploring the world of the Zone with a Starter Pack. It includes everything you need for your initial raids: a 7-day Premium, weapons, a",
+            "image_url": "https://cdn1.epicgames.com/spt-assets/bed02187768e44afb05319f40660d9fa/stalcraft-x-1gxje.jpg",
+            "is_expired": false,
+            "time_components": { "days": 3, "hours": 8, "minutes": 51, "seconds": 9, "expired": false },
+            "is_permanent": false
+        },
+        {
+            "platform": "Steam",
+            "title": "Paragnosia",
+            "original_price": "N/A",
+            "discount_price": "Free",
+            "url": "https://store.steampowered.com/app/3017580/Paragnosia/?snr=1_7_7_2300_150_1",
+            "end_date": null,
+            "description": "Free to Play",
+            "image_url": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/3017580/capsule_231x87.jpg?t=1768573764",
+            "is_expired": false,
+            "time_components": { "days": 0, "hours": 0, "minutes": 0, "seconds": 0, "expired": false },
+            "is_permanent": true
+        },
+        {
+            "platform": "Steam",
+            "title": "BROTHER!!! Save him! - Hardcore Platformer",
+            "original_price": "N/A",
+            "discount_price": "Free",
+            "url": "https://store.steampowered.com/app/1286560/BROTHER_Save_him__Hardcore_Platformer/?snr=1_7_7_2300_150_1",
+            "end_date": null,
+            "description": "Free to Play",
+            "image_url": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/1286560/capsule_231x87.jpg?t=1771665550",
+            "is_expired": false,
+            "time_components": { "days": 0, "hours": 0, "minutes": 0, "seconds": 0, "expired": false },
+            "is_permanent": true
+        },
+        {
+            "platform": "Steam",
+            "title": "Voidtrain - Tour de Void",
+            "original_price": "N/A",
+            "discount_price": "Free",
+            "url": "https://store.steampowered.com/app/4108450/Voidtrain__Tour_de_Void/?snr=1_7_7_2300_150_1",
+            "end_date": null,
+            "description": "Free to Play",
+            "image_url": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/4108450/26cd6b3968b2a1b70cd4683b464b6ad05bf4e8b7/capsule_231x87.jpg?t=1771524609",
+            "is_expired": false,
+            "time_components": { "days": 0, "hours": 0, "minutes": 0, "seconds": 0, "expired": false },
+            "is_permanent": true
+        },
+        {
+            "platform": "Steam",
+            "title": "Halcyon Days at Taoyuan - Galloping Horse Pack",
+            "original_price": "N/A",
+            "discount_price": "Free",
+            "url": "https://store.steampowered.com/app/4391750/Halcyon_Days_at_Taoyuan__Galloping_Horse_Pack/?snr=1_7_7_2300_150_1",
+            "end_date": null,
+            "description": "Free to Play",
+            "image_url": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/4391750/0b5efe839bb34325ae13f983f7e7ea0720512e44/capsule_231x87.jpg?t=1770919215",
+            "is_expired": false,
+            "time_components": { "days": 0, "hours": 0, "minutes": 0, "seconds": 0, "expired": false },
+            "is_permanent": true
+        }
+    ];
+
+    // ---------- state ----------
+    let games = [];               // will be filled from API or fallback
+    let platforms = [];
+    let currentTab = 'all';
+    let currentPlatform = 'all';
+    let usingFallback = false;
+
+    const loadingEl = document.getElementById('loading');
+    const gridEl = document.getElementById('gamesGrid');
+    const refreshBtn = document.getElementById('refreshBtn');
+    const platformFilterEl = document.getElementById('platformFilter');
+    const fallbackMsg = document.getElementById('fallbackMessage');
+
+    // ---------- helper: detect DLC (conservative, based on original site) ----------
+    function isDlc(title) {
+        if (!title) return false;
+        const t = title.toLowerCase();
+        return t.includes('dlc') || t.includes('pack') || t.includes('edition') || t.includes('artbook') || t.includes('soundtrack') || t.includes('starter');
+    }
+
+    // ---------- render based on current filters ----------
+    function renderGames() {
+        let filtered = games;
+
+        // tab filter
+        if (currentTab === 'expired') {
+            filtered = games.filter(g => g.is_expired === true);
+        } else if (currentTab === 'games') {
+            filtered = games.filter(g => !isDlc(g.title));
+        } else if (currentTab === 'dlc') {
+            filtered = games.filter(g => isDlc(g.title));
+        }
+
+        // platform filter
+        if (currentPlatform !== 'all') {
+            filtered = filtered.filter(g => g.platform === currentPlatform);
+        }
+
+        if (filtered.length === 0) {
+            gridEl.innerHTML = '<div class="no-games">✨ No games match the selected filters</div>';
+            return;
+        }
+
+        gridEl.innerHTML = filtered.map(g => {
+            const tc = g.time_components || { days: 0, hours: 0, minutes: 0, seconds: 0 };
+            const expired = g.is_expired === true;
+            const permanent = g.is_permanent === true;
+
+            // time badge
+            let timeBadge = '';
+            if (permanent) {
+                timeBadge = '<span class="time-left-badge permanent"><span>♾️ Permanent</span></span>';
+            } else if (g.end_date) {
+                if (expired) {
+                    timeBadge = `<span class="time-left-badge expired" data-end-date="${g.end_date}"><span>⏰ Ended</span></span>`;
+                } else {
+                    let badgeClass = 'normal';
+                    if (tc.days === 0 && tc.hours < 24) badgeClass = 'urgent';
+                    else if (tc.days === 0) badgeClass = 'soon';
+                    timeBadge = `<span class="time-left-badge ${badgeClass}" data-end-date="${g.end_date}">
+                        <span class="time-display">
+                            <span class="time-unit"><span class="time-value days">${tc.days}</span><span class="time-label">d</span></span>
+                            <span class="time-unit"><span class="time-value hours">${tc.hours}</span><span class="time-label">h</span></span>
+                            <span class="time-unit"><span class="time-value minutes">${tc.minutes}</span><span class="time-label">m</span></span>
+                            <span class="time-unit"><span class="time-value seconds">${tc.seconds}</span><span class="time-label">s</span></span>
+                        </span>
+                    </span>`;
+                }
+            } else {
+                timeBadge = '<span class="time-left-badge permanent"><span>♾️ Free</span></span>';
+            }
+
+            const imageHtml = g.image_url
+                ? `<img src="${g.image_url}" alt="${g.title}" class="game-image" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"><div class="game-image-placeholder" style="display:none">🎮</div>`
+                : '<div class="game-image-placeholder">🎮</div>';
+
+            const platformClass = g.platform.toLowerCase().includes('epic') ? 'epic' : 'steam';
+            const contentType = isDlc(g.title) ? 'dlc' : 'game';
+            const contentTypeLabel = isDlc(g.title) ? 'DLC' : 'Game';
+            const endDateStr = (g.end_date && !permanent) ? (expired ? '❌ Ended: ' + g.end_date : '⏰ Ends: ' + g.end_date) : '';
+
+            const linkHtml = expired
+                ? '<span class="game-link expired">🚫 Unavailable</span>'
+                : `<a href="${g.url}" target="_blank" class="game-link">🔗 Get Game</a>`;
+
+            return `<div class="game-card ${expired ? 'expired' : ''}" data-platform="${g.platform}" data-type="${contentType}" data-status="${expired ? 'expired' : 'active'}">
+                <div class="game-image-container">
+                    ${imageHtml}
+                    <span class="platform-badge ${platformClass}">${g.platform}</span>
+                    <span class="content-type-badge ${contentType}">${contentTypeLabel}</span>
+                    ${timeBadge}
+                </div>
+                <div class="game-content">
+                    <h3 class="game-title">${g.title}</h3>
+                    <div class="game-price"><span class="original-price">${g.original_price || 'N/A'}</span><span class="free-price">FREE</span></div>
+                    ${endDateStr ? `<div class="game-end-date">${endDateStr}</div>` : ''}
+                    <p class="game-description">${g.description || 'No description'}</p>
+                    ${linkHtml}
+                </div>
+            </div>`;
+        }).join('');
+    }
+
+    // ---------- update stats & counts ----------
+    function updateStats() {
+        const active = games.filter(g => !g.is_expired).length;
+        const limited = games.filter(g => !g.is_permanent && !g.is_expired).length;
+        const permanent = games.filter(g => g.is_permanent).length;
+        const expired = games.filter(g => g.is_expired).length;
+
+        document.getElementById('statActive').textContent = active;
+        document.getElementById('statLimited').textContent = limited;
+        document.getElementById('statPermanent').textContent = permanent;
+
+        const allCount = games.length;
+        const gamesCount = games.filter(g => !isDlc(g.title)).length;
+        const dlcCount = games.filter(g => isDlc(g.title)).length;
+
+        document.getElementById('count-all').textContent = allCount;
+        document.getElementById('count-games').textContent = gamesCount;
+        document.getElementById('count-dlc').textContent = dlcCount;
+        document.getElementById('count-expired').textContent = expired;
+    }
+
+    // ---------- build platform filter buttons ----------
+    function buildPlatformFilters() {
+        platforms = [...new Set(games.map(g => g.platform))];
+        platformFilterEl.innerHTML =
+            '<button class="platform-btn active" data-platform="all" onclick="window.filterByPlatform(\'all\')">All</button>' +
+            platforms.map(p => `<button class="platform-btn" data-platform="${p}" onclick="window.filterByPlatform('${p}')">${p}</button>`).join('');
+    }
+
+    // ---------- load games (API first, fallback to embedded data) ----------
+    async function loadGames() {
+        refreshBtn.disabled = true;
+        refreshBtn.textContent = '⏳ Loading...';
+        loadingEl.style.display = 'block';
+        gridEl.style.display = 'none';
+        fallbackMsg.classList.add('hidden');
+        usingFallback = false;
+
+        try {
+            const controller = new AbortController();
+            const timeoutId = setTimeout(() => controller.abort(), 8000); // 8s timeout
+
+            const response = await fetch('https://giveaway-tracker.vercel.app/api/giveaways', {
+                signal: controller.signal,
+                mode: 'cors', // request CORS explicitly
+                headers: { 'Accept': 'application/json' }
+            });
+            clearTimeout(timeoutId);
+
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+            games = await response.json();
+        } catch (err) {
+            console.warn('Live API fetch failed, using fallback data.', err);
+            games = FALLBACK_GAMES.map(g => ({ ...g })); // copy
+            usingFallback = true;
+            fallbackMsg.classList.remove('hidden');
+        } finally {
+            // ensure each game has required fields
+            games = games.map(g => ({
+                ...g,
+                is_expired: g.is_expired || false,
+                is_permanent: g.is_permanent || false,
+                time_components: g.time_components || { days:0, hours:0, minutes:0, seconds:0 }
+            }));
+
+            buildPlatformFilters();
+            renderGames();
+            updateStats();
+
+            loadingEl.style.display = 'none';
+            gridEl.style.display = 'grid';
+            refreshBtn.disabled = false;
+            refreshBtn.textContent = '🔄 Refresh';
+        }
+    }
+
+    // ---------- filter functions (exposed globally) ----------
+    window.filterByTab = function(tab) {
+        currentTab = tab;
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.classList.toggle('active', btn.dataset.tab === tab);
+        });
+        renderGames();
+    };
+
+    window.filterByPlatform = function(platform) {
+        currentPlatform = platform;
+        document.querySelectorAll('.platform-btn').forEach(btn => {
+            btn.classList.toggle('active', btn.dataset.platform === platform);
+        });
+        renderGames();
+    };
+
+    // ---------- live countdown timer (updates every second) ----------
+    function updateCountdowns() {
+        const now = new Date();
+        document.querySelectorAll('.time-left-badge[data-end-date]').forEach(badge => {
+            const endDateStr = badge.dataset.endDate;
+            if (!endDateStr) return;
+            const endDate = new Date(endDateStr);
+            const diff = endDate - now;
+
+            if (diff <= 0) {
+                badge.className = 'time-left-badge expired';
+                badge.innerHTML = '<span>⏰ Ended</span>';
+                const card = badge.closest('.game-card');
+                if (card) {
+                    card.classList.add('expired');
+                    card.dataset.status = 'expired';
+                }
+            } else {
+                const total = Math.floor(diff / 1000);
+                const d = Math.floor(total / 86400);
+                const h = Math.floor((total % 86400) / 3600);
+                const m = Math.floor((total % 3600) / 60);
+                const s = total % 60;
+
+                let cls = 'normal';
+                if (d === 0 && h < 24) cls = 'urgent';
+                else if (d === 0) cls = 'soon';
+
+                badge.className = `time-left-badge ${cls}`;
+                badge.innerHTML = `<span class="time-display">
+
+    // ---------- auto refresh every 5 minutes ----------
+    setInterval(() => loadGames(), 300000);
+    setInterval(updateCountdowns, 1000);
+
+    // attach refresh button
+    document.getElementById('refreshBtn').addEventListener('click', loadGames);
+
+    // initial load
+    loadGames();
+})();
+</script>
+</body>
+</html>
